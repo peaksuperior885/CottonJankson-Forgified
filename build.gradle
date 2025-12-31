@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.13-SNAPSHOT'
+	id 'dev.architectury.loom' version '1.13-SNAPSHOT'
 	id 'maven-publish'
 }
 
@@ -15,10 +15,17 @@ base {
 version = project.mod_version
 group = project.maven_group
 
+repositories {
+	maven { url "https://maven.neoforged.net/releases/" }
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	mappings loom.layered {
+		mappings "net.fabricmc:yarn:$rootProject.yarn_mappings:v2"
+		mappings "dev.architectury:yarn-mappings-patch-neoforge:1.21+build.6"
+	}
+	neoForge "net.neoforged:neoforge:${project.neoforge_version}"
 
 	api "blue.endless:jankson:1.2.3"
 	include "blue.endless:jankson:1.2.3"
@@ -28,7 +35,7 @@ processResources {
     def version = project.version
 	inputs.property "version", version
 
-	filesMatching("fabric.mod.json") {
+	filesMatching("META-INF/neoforge.mods.toml") {
 		expand "version": version
 	}
 }
@@ -56,14 +63,13 @@ publishing {
 
 	// select the repositories you want to publish to
 	repositories {
-		def env = System.getenv()
-		if (env.MAVEN_URL) {
-			maven {
-				url = env.MAVEN_URL
-				credentials {
-					username = env.MAVEN_USERNAME
-					password = env.MAVEN_PASSWORD
-				}
+		maven {
+			name = "KTTMaven"
+			url = "https://maven.kessokuteatime.work/releases"
+
+			credentials {
+				username = System.getenv("KTT_MAVEN_USERNAME")
+				password = System.getenv("KTT_MAVEN_TOKEN")
 			}
 		}
 	}

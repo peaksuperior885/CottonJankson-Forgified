@@ -1,2 +1,2 @@
-# Jankson-Fabric
-A fabric-mod wrapper for Jankson, packaged with helpful fabric-specific deserializers
+# CottonJankson-Foxified
+A (Neo)Forge-mod wrapper for Jankson, packaged with helpful (Neo)Forge-specific deserializers

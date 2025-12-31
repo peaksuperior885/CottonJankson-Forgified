@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+#issueTrackerURL = ""
+license = "MIT"
+
+[[mods]]
+modId = "libgui"
+version = "${version}"
+displayName = "CottonJankson-Foxified"
+displayURL = "https://github.com/ThinkingStudio/CottonJankson-Foxified"
+credits = "Falkreon, The Cotton Project"
+authors = "TexTrue, ThinkingStudio"
+description = '''
+CottonMC's Jankson unofficial NeoForge port.
+
+A (Neo)Forge-mod wrapper for Jankson, packaged with helpful (Neo)Forge-specific deserializers!
+'''
+logoFile = "assets/jankson/icon.png"
+
+[[dependencies.libgui]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.11,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.libgui]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.11,)"
+ordering = "NONE"
+side = "BOTH"
