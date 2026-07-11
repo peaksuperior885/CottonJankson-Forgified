@@ -1,32 +1,32 @@
 modLoader = "javafml"
-loaderVersion = "[46,)"
+loaderVersion = "[52,)"
 #issueTrackerURL = ""
 license = "MIT"
 
 [[mods]]
 modId = "cotton_jackson"
 version = "${version}"
-displayName = "CottonJanksonFoxified"
-displayURL = "https://github.com/ThinkingStudios/CottonJanksonFoxified"
+displayName = "CottonJanksonForgified"
+displayURL = "https://github.com/peaksuperior885/CottonJankson-Forgified"
 credits = "Falkreon, The Cotton Project"
-authors = "TexTrue, ThinkingStudio"
+authors = "TexTrue, ThinkingStudio, Peak885"
 description = '''
-CottonMC's Jankson-Fabric unofficial (Neo)Forge port.
+CottonMC's Jankson-Fabric unofficial Forge port.
 
-A (neo)forge-mod wrapper for Jankson, packaged with helpful (neo)forge-specific deserializers!
+A forge-mod wrapper for Jankson, packaged with helpful (neo)forge-specific deserializers!
 '''
 logoFile = "assets/jankson/icon.png"
 
 [[dependencies.cotton_jackson]]
 modId = "forge"
 mandatory = true
-versionRange = "[46,)"
+versionRange = "[52,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.cotton_jackson]]
 modId = "minecraft"
 mandatory = true
-versionRange = "[1.20.1,)"
+versionRange = "[1.21.1,)"
 ordering = "NONE"
 side = "BOTH"

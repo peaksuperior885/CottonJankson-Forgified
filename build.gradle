@@ -1,70 +1,110 @@
 plugins {
-	id 'dev.architectury.loom' version '1.7-SNAPSHOT'
+	id 'eclipse'
+	id 'idea'
 	id 'maven-publish'
+	id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+	id 'org.parchmentmc.librarian.forgegradle' version '1.+'
+	id 'com.gradleup.shadow' version '8.3.5'
 }
 
-archivesBaseName = project.archives_base_name
-version = "$project.mod_version+mc${project.minecraft_version}"
+version = "${mod_version}+mc${minecraft_version}"
 group = project.maven_group
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:$project.yarn_mappings:v2"
-	forge "net.minecraftforge:forge:$project.minecraft_version-$project.forge_version"
-
-	api "blue.endless:jankson:1.2.3"
-	include "blue.endless:jankson:1.2.3"
+base {
+	archivesName = archives_base_name
 }
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+
+	withSourcesJar()
+}
+
+minecraft {
+	mappings channel: mapping_channel, version: "${mapping_version}-${minecraft_version}"
+
+	copyIdeResources = true
+
+	runs {
+		configureEach {
+			workingDirectory project.file('run')
+
+			property 'forge.logging.markers', 'REGISTRIES'
+			property 'forge.logging.console.level', 'debug'
+
+			mods {
+				cottonjanksonfoxified {
+					source sourceSets.main
+				}
+			}
+		}
+
+		client {
+		}
+
+		server {
+			args '--nogui'
+		}
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+configurations {
+	implementation.extendsFrom(shadow)
+}
+
+dependencies {
+	minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+	shadow "blue.endless:jankson:1.2.3"
+}
+
+shadowJar {
+	configurations = [project.configurations.shadow]
+
+	relocate 'blue.endless.jankson', "${maven_group}.blue.endless.jankson"
+
+	archiveClassifier.set('')
+}
+
+tasks.build.dependsOn(tasks.shadowJar)
 
 processResources {
 	inputs.property "version", project.version
 
 	filesMatching("META-INF/mods.toml") {
-		expand "version": project.version
+		expand([
+				version: project.version
+		])
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 17
-}
-
-java {
-	withSourcesJar()
-
-	toolchain.languageVersion = JavaLanguageVersion.of(17)
-
-	sourceCompatibility = JavaVersion.VERSION_17
-	targetCompatibility = JavaVersion.VERSION_17
+	options.encoding = 'UTF-8'
+	options.release = 21
 }
 
 jar {
-	//baseName = "Jankson"
-	from "LICENSE"
-	manifest.attributes([
-			"FMLModType": "LIBRARY"
-	])
+	from("LICENSE")
+
+	manifest {
+		attributes([
+				"FMLModType": "LIBRARY",
+				"Specification-Title": project.name,
+				"Implementation-Title": project.name,
+				"Implementation-Version": project.version
+		])
+	}
 }
 
-// configure the maven publication
 publishing {
 	publications {
 		mavenJava(MavenPublication) {
 			from components.java
-		}
-	}
-
-	// select the repositories you want to publish to
-	repositories {
-		maven {
-			name = "cloudsmith"
-			url = "https://maven.cloudsmith.io/thinkingstudio/cottonjanksonfoxified/"
-			def releasesRepoUrl = "https://maven.cloudsmith.io/thinkingstudio/cottonjanksonfoxified/"
-			def snapshotsRepoUrl = "https://maven.cloudsmith.io/thinkingstudio/cottonjanksonfoxified/"
-			url = version.endsWith('SNAPSHOT') ? snapshotsRepoUrl : releasesRepoUrl
-			credentials {
-				username = 'tex-true'
-				password = System.getenv("CLOUDSMITH_MAVEN_TOKEN")
-			}
 		}
 	}
 }

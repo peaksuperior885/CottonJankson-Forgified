@@ -7,24 +7,26 @@ import blue.endless.jankson.JsonElement;
 import blue.endless.jankson.JsonObject;
 import blue.endless.jankson.JsonPrimitive;
 import blue.endless.jankson.api.Marshaller;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 @SuppressWarnings("removal")
 public class BlockAndItemSerializers {
+
 	public static ItemStack getItemStack(JsonObject json, Marshaller m) {
 		String itemIdString = json.get(String.class, "item");
-		Item item = Registries.ITEM.getOrEmpty(new Identifier(itemIdString)).orElse(Items.AIR);
+		// 1.21.1 uses BuiltInRegistries for direct lookups
+		Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(itemIdString)).orElse(Items.AIR);
 		ItemStack stack = new ItemStack(item);
 		if (json.containsKey("count")) {
 			Integer count = json.get(Integer.class, "count");
-			if (count!=null) {
+			if (count != null) {
 				stack.setCount(count);
 			}
 		}
@@ -32,40 +34,34 @@ public class BlockAndItemSerializers {
 	}
 
 	public static ItemStack getItemStackPrimitive(String s, Marshaller m) {
-		Item item = Registries.ITEM.getOrEmpty(new Identifier(s)).orElse(Items.AIR);
-		ItemStack stack = new ItemStack(item);
-		return stack;
+		Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(s)).orElse(Items.AIR);
+		return new ItemStack(item);
 	}
 
 	public static JsonElement saveItemStack(ItemStack stack, Marshaller m) {
-		JsonPrimitive id = new JsonPrimitive(Registries.ITEM.getId(stack.getItem()).toString());
-		if (stack.getCount()==1) return id;
+		String idStr = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+		if (stack.getCount() == 1) return new JsonPrimitive(idStr);
 
 		JsonObject result = new JsonObject();
-		result.put("item", new JsonPrimitive(Registries.ITEM.getId(stack.getItem()).toString()));
+		result.put("item", new JsonPrimitive(idStr));
 		result.put("count", new JsonPrimitive(stack.getCount()));
 		return result;
 	}
 
 	@Deprecated
 	public static Block getBlockPrimitive(String blockIdString, Marshaller m) {
-		Optional<Block> blockOpt = Registries.BLOCK.getOrEmpty(new Identifier(blockIdString));
-		return blockOpt.orElse(null);
+		return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockIdString)).orElse(null);
 	}
 
 	@Deprecated
 	public static JsonElement saveBlock(Block block, Marshaller m) {
-		return new JsonPrimitive(Registries.BLOCK.getId(block).toString());
+		return new JsonPrimitive(BuiltInRegistries.BLOCK.getKey(block).toString());
 	}
 
-
 	public static BlockState getBlockStatePrimitive(String blockIdString, Marshaller m) {
-		Optional<Block> blockOpt = Registries.BLOCK.getOrEmpty(new Identifier(blockIdString));
-		if (blockOpt.isPresent()) {
-			return blockOpt.get().getDefaultState();
-		} else {
-			return null;
-		}
+		Optional<Block> blockOpt = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockIdString));
+		// Yarn: getDefaultState() -> Mojang: defaultBlockState()
+		return blockOpt.map(Block::defaultBlockState).orElse(null);
 	}
 
 	/**
@@ -75,18 +71,18 @@ public class BlockAndItemSerializers {
 	public static BlockState getBlockState(JsonObject json, Marshaller m) {
 		String blockIdString = json.get(String.class, "block");
 
-		Block block = Registries.BLOCK.getOrEmpty(new Identifier(blockIdString)).orElse(null);
-		if (block==null) return null;
+		Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockIdString)).orElse(null);
+		if (block == null) return null;
 
-		BlockState state = block.getDefaultState();
+		BlockState state = block.defaultBlockState();
 		JsonObject stateObject = json.getObject("BlockStateTag");
-		if (stateObject==null) stateObject = json;
+		if (stateObject == null) stateObject = json;
 
 		Collection<Property<?>> properties = state.getProperties();
-		for(String key : stateObject.keySet()) {
-			if (stateObject==json && (key.equals("BlockStateTag") || key.equals("block"))) continue;
+		for (String key : stateObject.keySet()) {
+			if (stateObject == json && (key.equals("BlockStateTag") || key.equals("block"))) continue;
 
-			for(Property<?> property : properties) {
+			for (Property<?> property : properties) {
 				if (property.getName().equals(key)) {
 					String val = stateObject.get(String.class, key);
 					state = withProperty(state, property, val);
@@ -99,27 +95,27 @@ public class BlockAndItemSerializers {
 	}
 
 	public static JsonElement saveBlockState(BlockState state, Marshaller m) {
-		BlockState defaultState = state.getBlock().getDefaultState();
+		Block defaultBlock = state.getBlock();
+		BlockState defaultState = defaultBlock.defaultBlockState();
+		String blockKey = BuiltInRegistries.BLOCK.getKey(defaultBlock).toString();
 
 		if (state.equals(defaultState)) {
-			//Use a String for the blockID only
-			return new JsonPrimitive( Registries.BLOCK.getId(state.getBlock()).toString() );
-
+			return new JsonPrimitive(blockKey);
 		} else {
 			JsonObject result = new JsonObject();
-			result.put("block", new JsonPrimitive( Registries.BLOCK.getId(state.getBlock()).toString() ));
+			result.put("block", new JsonPrimitive(blockKey));
 			JsonObject stateObject = result;
-			for(Property<?> property : state.getProperties()) {
+			for (Property<?> property : state.getProperties()) {
 				String key = property.getName();
-				if (key.equals("block") || key.equals("BlockStateTag")) { //Certain dangerous keys mean we should partition off blockstate properties
+				if (key.equals("block") || key.equals("BlockStateTag")) {
 					stateObject = new JsonObject();
 					result.put("BlockStateTag", stateObject);
 					break;
 				}
 			}
 
-			for(Property<?> property : state.getProperties()) {
-				if (state.get(property).equals(defaultState.get(property))) continue;
+			for (Property<?> property : state.getProperties()) {
+				if (state.getValue(property).equals(defaultState.getValue(property))) continue;
 				String key = property.getName();
 				String val = getProperty(state, property);
 				stateObject.put(key, new JsonPrimitive(val));
@@ -130,15 +126,13 @@ public class BlockAndItemSerializers {
 	}
 
 	public static <T extends Comparable<T>> BlockState withProperty(BlockState state, Property<T> property, String stringValue) {
-		Optional<T> val = property.parse(stringValue);
-		if (val.isPresent()) {
-			return state.with(property, val.get());
-		} else {
-			return state;
-		}
+		Optional<T> val = property.getValue(stringValue);
+		// Yarn: state.with() -> Mojang: state.setValue()
+		return val.map(t -> state.setValue(property, t)).orElse(state);
 	}
 
 	public static <T extends Comparable<T>> String getProperty(BlockState state, Property<T> property) {
-		return property.name(state.get(property));
+		// Yarn: property.name() -> Mojang: property.getName()
+		return property.getName(state.getValue(property));
 	}
 }
